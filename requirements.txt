@@ -1,0 +1,2 @@
+# The Python core and CLI use only the standard library.
+# The desktop GUI is the Rust/Iced app in rust-gui/.

@@ -1,0 +1,424 @@
+{
+  "start": "start",
+  "nodes": {
+    "start": {
+      "type": "question",
+      "question": "What are you licensing?",
+      "answers": [
+        {
+          "id": "code",
+          "text": "Software or library source code",
+          "detail": "Applications, CLI tools, packages, or SDKs.",
+          "next": "code_copyleft"
+        },
+        {
+          "id": "font",
+          "text": "A font or typeface",
+          "detail": "Font files and related typeface assets.",
+          "result": "OFL-1.1",
+          "explanation": "OFL-1.1 is the standard open-source license for fonts. It permits bundling and modification while preventing standalone resale."
+        },
+        {
+          "id": "creative",
+          "text": "Writing, documentation, images, or datasets",
+          "detail": "Non-code creative or reference material.",
+          "next": "creative_credit"
+        },
+        {
+          "id": "public_domain",
+          "text": "Public domain dedication",
+          "detail": "Waive copyright and place the work in the public domain.",
+          "next": "public_domain_pick"
+        }
+      ]
+    },
+    "creative_credit": {
+      "type": "question",
+      "question": "Should users credit you and share adaptations under the same terms?",
+      "answers": [
+        {
+          "id": "credit_only",
+          "text": "Require attribution only",
+          "detail": "Others can reuse and adapt the work commercially if they credit you.",
+          "result": "CC-BY-4.0",
+          "explanation": "CC-BY-4.0 requires attribution and noting changes while allowing any downstream use."
+        },
+        {
+          "id": "credit_share_alike",
+          "text": "Require attribution and ShareAlike",
+          "detail": "Adaptations must be published under this same license.",
+          "result": "CC-BY-SA-4.0",
+          "explanation": "CC-BY-SA-4.0 requires attribution and keeps all derivative works under the same terms."
+        },
+        {
+          "id": "no_credit",
+          "text": "No credit required (public domain)",
+          "detail": "Dedicate the work to the public domain without conditions.",
+          "result": "CC0-1.0",
+          "explanation": "CC0-1.0 waives copyright globally where possible, with a permissive fallback where not."
+        }
+      ]
+    },
+    "public_domain_pick": {
+      "type": "question",
+      "question": "Which public domain wording fits best?",
+      "answers": [
+        {
+          "id": "cc0",
+          "text": "Creative Commons Zero (CC0-1.0)",
+          "detail": "Broadly recognized for code, data, and media; includes a fallback license.",
+          "result": "CC0-1.0",
+          "explanation": "CC0-1.0 is the most widely recognized public domain dedication across jurisdictions."
+        },
+        {
+          "id": "unlicense",
+          "text": "The Unlicense",
+          "detail": "Short public domain dedication written specifically for software.",
+          "result": "Unlicense",
+          "explanation": "The Unlicense waives copyright for software projects with a simple public domain statement."
+        },
+        {
+          "id": "wtfpl",
+          "text": "WTFPL",
+          "detail": "Informal single-clause license granting unrestricted use.",
+          "result": "WTFPL",
+          "explanation": "WTFPL is an informal license imposing no conditions on reuse or modification."
+        }
+      ]
+    },
+    "code_copyleft": {
+      "type": "question",
+      "question": "When someone distributes modified versions of your code, must they share their changes under the same license?",
+      "answers": [
+        {
+          "id": "permissive",
+          "text": "No, changes can stay private",
+          "detail": "Permissive terms: anyone can use, modify, and redistribute in proprietary software.",
+          "next": "permissive_patents"
+        },
+        {
+          "id": "weak",
+          "text": "Only for modified files or the library itself",
+          "detail": "Weak copyleft: larger applications using it can stay proprietary.",
+          "next": "weak_copyleft_scope"
+        },
+        {
+          "id": "strong",
+          "text": "Yes, for the entire derivative project",
+          "detail": "Strong copyleft: distributed derivatives must stay open under the same license.",
+          "next": "strong_copyleft_network"
+        }
+      ]
+    },
+    "strong_copyleft_network": {
+      "type": "question",
+      "question": "Should running modified code as a network service also require sharing its source?",
+      "answers": [
+        {
+          "id": "gpl",
+          "text": "No, only when binaries or source are distributed",
+          "detail": "Classic strong copyleft (GNU GPL family).",
+          "next": "gpl_version"
+        },
+        {
+          "id": "agpl",
+          "text": "Yes, network users must receive the source",
+          "detail": "Recommended for server and SaaS software (GNU AGPL).",
+          "result": "AGPL-3.0",
+          "explanation": "AGPL-3.0 requires source disclosure even when modified code is only hosted as a network service."
+        },
+        {
+          "id": "other_strong",
+          "text": "Show other strong copyleft options",
+          "detail": "EUPL-1.1 (European Union) or OSL-3.0.",
+          "next": "strong_copyleft_other"
+        }
+      ]
+    },
+    "gpl_version": {
+      "type": "question",
+      "question": "Which GPL version do you prefer?",
+      "answers": [
+        {
+          "id": "current",
+          "text": "GPL v3.0 (current)",
+          "detail": "Adds an explicit patent grant and anti-tivoization protections.",
+          "result": "GPL-3.0",
+          "explanation": "GPL-3.0 is the current GNU strong copyleft license, adding express patent terms over v2.0."
+        },
+        {
+          "id": "older",
+          "text": "GPL v2.0 (legacy)",
+          "detail": "Used by the Linux kernel and older projects requiring v2 compatibility.",
+          "result": "GPL-2.0",
+          "explanation": "GPL-2.0 is the older GNU copyleft license, often chosen for compatibility with GPL-2.0-only ecosystems."
+        }
+      ]
+    },
+    "strong_copyleft_other": {
+      "type": "question",
+      "question": "Select a regional or specialized strong copyleft license:",
+      "answers": [
+        {
+          "id": "eupl",
+          "text": "European Union Public License 1.1 (EUPL-1.1)",
+          "detail": "Drafted for legal consistency across EU member states and official languages.",
+          "result": "EUPL-1.1",
+          "explanation": "EUPL-1.1 is tailored for European Union jurisdictions and compatible with several copyleft licenses."
+        },
+        {
+          "id": "osl",
+          "text": "Open Software License 3.0 (OSL-3.0)",
+          "detail": "Strong copyleft with a patent grant that covers external network deployment.",
+          "result": "OSL-3.0",
+          "explanation": "OSL-3.0 combines strong copyleft and network-deployment triggers with an explicit patent grant."
+        }
+      ]
+    },
+    "weak_copyleft_scope": {
+      "type": "question",
+      "question": "How should the copyleft boundary apply?",
+      "answers": [
+        {
+          "id": "file_level",
+          "text": "Per-file boundary (Mozilla Public License 2.0)",
+          "detail": "Changes to MPL files stay open; other files in the project can use any license.",
+          "result": "MPL-2.0",
+          "explanation": "MPL-2.0 applies copyleft at the file level, making it easy to mix with proprietary or permissively licensed files."
+        },
+        {
+          "id": "library_level",
+          "text": "Library boundary (GNU LGPL)",
+          "detail": "Apps linking to the library can stay closed; changes to the library itself stay open.",
+          "next": "lgpl_version"
+        },
+        {
+          "id": "eclipse",
+          "text": "Eclipse ecosystem (Eclipse Public License)",
+          "detail": "Weak copyleft common in Java, IDE, and enterprise tooling.",
+          "next": "epl_version"
+        }
+      ]
+    },
+    "lgpl_version": {
+      "type": "question",
+      "question": "Which LGPL version do you prefer?",
+      "answers": [
+        {
+          "id": "current",
+          "text": "LGPL v3.0 (current)",
+          "detail": "Includes GPL-3.0 patent protections.",
+          "result": "LGPL-3.0",
+          "explanation": "LGPL-3.0 protects library changes with weak copyleft and explicit patent terms."
+        },
+        {
+          "id": "older",
+          "text": "LGPL v2.1 (legacy)",
+          "detail": "Still common in C/C++ libraries and older ecosystems.",
+          "result": "LGPL-2.1",
+          "explanation": "LGPL-2.1 is the widely used older weak copyleft license for libraries."
+        }
+      ]
+    },
+    "epl_version": {
+      "type": "question",
+      "question": "Which Eclipse Public License version?",
+      "answers": [
+        {
+          "id": "epl2",
+          "text": "Eclipse Public License 2.0 (EPL-2.0)",
+          "detail": "Current version with updated patent terms and optional GPL compatibility.",
+          "result": "EPL-2.0",
+          "explanation": "EPL-2.0 is the current Eclipse Foundation license for weak copyleft and tooling projects."
+        },
+        {
+          "id": "epl1",
+          "text": "Eclipse Public License 1.0 (EPL-1.0)",
+          "detail": "Earlier version still used by established Eclipse and JVM projects.",
+          "result": "EPL-1.0",
+          "explanation": "EPL-1.0 is the legacy Eclipse license, useful when matching older projects."
+        }
+      ]
+    },
+    "permissive_patents": {
+      "type": "question",
+      "question": "Do you want an explicit patent grant from contributors?",
+      "answers": [
+        {
+          "id": "no",
+          "text": "No, keep it short and simple",
+          "detail": "Standard permissive options like MIT, BSD, ISC, or Boost.",
+          "next": "permissive_style"
+        },
+        {
+          "id": "yes_apache",
+          "text": "Yes, use the standard option (Apache 2.0)",
+          "detail": "Explicit patent grant plus a requirement to note changes.",
+          "result": "Apache-2.0",
+          "explanation": "Apache-2.0 is the standard permissive license when explicit patent rights and termination clauses matter."
+        },
+        {
+          "id": "yes_other",
+          "text": "Yes, show specialized patent-aware permissive licenses",
+          "detail": "Academic (ECL-2.0), Chinese-law (MulanPSL-2.0), or Artistic-2.0.",
+          "next": "permissive_patent_other"
+        }
+      ]
+    },
+    "permissive_patent_other": {
+      "type": "question",
+      "question": "Select a specialized permissive license with patent terms:",
+      "answers": [
+        {
+          "id": "ecl",
+          "text": "Educational Community License 2.0 (ECL-2.0)",
+          "detail": "Apache-2.0 variant favored by universities and research institutions.",
+          "result": "ECL-2.0",
+          "explanation": "ECL-2.0 adapts Apache-2.0 patent terms for academic and research software."
+        },
+        {
+          "id": "mulan",
+          "text": "Mulan Permissive Software License 2.0 (MulanPSL-2.0)",
+          "detail": "Bilingual Chinese/English license governed under Chinese law.",
+          "result": "MulanPSL-2.0",
+          "explanation": "MulanPSL-2.0 provides permissive terms and a patent grant under Chinese law."
+        },
+        {
+          "id": "artistic2",
+          "text": "Artistic License 2.0",
+          "detail": "Permissive license with patent grants and rules for naming modified versions.",
+          "result": "Artistic-2.0",
+          "explanation": "Artistic-2.0 is a permissive license common in the Perl ecosystem with rules for marking modifications."
+        }
+      ]
+    },
+    "permissive_style": {
+      "type": "question",
+      "question": "Which permissive style fits your project?",
+      "answers": [
+        {
+          "id": "mit",
+          "text": "MIT License (standard default)",
+          "detail": "Short, universally understood, requires keeping the copyright notice.",
+          "result": "MIT",
+          "explanation": "MIT is the most widely used permissive license, requiring only that the copyright and license notice be preserved."
+        },
+        {
+          "id": "minimal",
+          "text": "Ultra-minimal or zero-condition",
+          "detail": "0BSD, MIT-0, ISC, or zlib.",
+          "next": "permissive_short_pick"
+        },
+        {
+          "id": "library_embed",
+          "text": "Header or embedded library (no binary notice)",
+          "detail": "Boost Software License 1.0: notice required in source only.",
+          "result": "BSL-1.0",
+          "explanation": "BSL-1.0 is tailored for libraries embedded into other programs without requiring notices in compiled binaries."
+        },
+        {
+          "id": "bsd_other",
+          "text": "BSD variants or ecosystem-specific licenses",
+          "detail": "BSD 2/3/4-Clause, NCSA, MS-PL, PostgreSQL, or LaTeX (LPPL).",
+          "next": "permissive_other_pick"
+        }
+      ]
+    },
+    "permissive_short_pick": {
+      "type": "question",
+      "question": "Select a minimal permissive license:",
+      "answers": [
+        {
+          "id": "0bsd",
+          "text": "0BSD (Zero-Clause BSD)",
+          "detail": "No conditions at all, not even keeping the copyright notice.",
+          "result": "0BSD",
+          "explanation": "0BSD grants full permission with zero conditions, avoiding attribution requirements."
+        },
+        {
+          "id": "mit0",
+          "text": "MIT-0 (MIT No Attribution)",
+          "detail": "MIT wording with the attribution clause removed.",
+          "result": "MIT-0",
+          "explanation": "MIT-0 keeps familiar MIT phrasing while dropping the requirement to preserve notices."
+        },
+        {
+          "id": "isc",
+          "text": "ISC License",
+          "detail": "Same effect as MIT and BSD 2-Clause in fewer words.",
+          "result": "ISC",
+          "explanation": "ISC is a concise equivalent to MIT that still requires preserving the copyright notice."
+        },
+        {
+          "id": "zlib",
+          "text": "zlib License",
+          "detail": "Short permissive license requiring altered versions to be marked.",
+          "result": "Zlib",
+          "explanation": "zlib is a compact permissive license that asks contributors to mark modified source distributions."
+        }
+      ]
+    },
+    "permissive_other_pick": {
+      "type": "question",
+      "question": "Select a BSD or ecosystem-specific permissive license:",
+      "answers": [
+        {
+          "id": "bsd3",
+          "text": "BSD 3-Clause",
+          "detail": "Like MIT, plus prohibits using your name to endorse derivatives.",
+          "result": "BSD-3-Clause",
+          "explanation": "BSD 3-Clause adds a non-endorsement clause on top of standard permissive terms."
+        },
+        {
+          "id": "bsd2",
+          "text": "BSD 2-Clause",
+          "detail": "Two-clause permissive license functionally close to MIT.",
+          "result": "BSD-2-Clause",
+          "explanation": "BSD 2-Clause is a straightforward permissive license requiring only notice preservation."
+        },
+        {
+          "id": "bsd3clear",
+          "text": "BSD 3-Clause Clear",
+          "detail": "BSD 3-Clause with an explicit statement that no patent rights are granted.",
+          "result": "BSD-3-Clause-Clear",
+          "explanation": "BSD 3-Clause Clear matches BSD 3-Clause while explicitly withholding any patent license."
+        },
+        {
+          "id": "bsd4",
+          "text": "BSD 4-Clause",
+          "detail": "Legacy BSD variant that also requires credit in advertising materials.",
+          "result": "BSD-4-Clause",
+          "explanation": "BSD 4-Clause includes the historical advertising attribution clause alongside non-endorsement."
+        },
+        {
+          "id": "ncsa",
+          "text": "University of Illinois/NCSA",
+          "detail": "MIT/BSD blend common in academic and compiler projects (e.g. LLVM).",
+          "result": "NCSA",
+          "explanation": "NCSA combines MIT and BSD 3-Clause terms and is widely used in academic software."
+        },
+        {
+          "id": "mspl",
+          "text": "Microsoft Public License (MS-PL)",
+          "detail": "Microsoft's permissive license reserving trademark rights.",
+          "result": "MS-PL",
+          "explanation": "MS-PL is Microsoft's permissive license for open-source projects."
+        },
+        {
+          "id": "postgresql",
+          "text": "PostgreSQL License",
+          "detail": "Short permissive license used by the PostgreSQL project.",
+          "result": "PostgreSQL",
+          "explanation": "The PostgreSQL License is a concise permissive license modeled on MIT and BSD."
+        },
+        {
+          "id": "lppl",
+          "text": "LaTeX Project Public License (LPPL-1.3c)",
+          "detail": "Written for LaTeX packages; modified files must be renamed.",
+          "result": "LPPL-1.3c",
+          "explanation": "LPPL-1.3c is designed for LaTeX packages and requires renaming modified files."
+        }
+      ]
+    }
+  }
+}

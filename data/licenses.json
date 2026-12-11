@@ -1,0 +1,362 @@
+{
+  "licenses": {
+    "MIT": {
+      "name": "MIT License",
+      "spdx": "MIT",
+      "category": "Permissive",
+      "description": "Short permissive license that lets others use, modify, and distribute your code as long as they keep your copyright and license notice.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/mit/"
+    },
+    "MIT-0": {
+      "name": "MIT No Attribution",
+      "spdx": "MIT-0",
+      "category": "Permissive",
+      "description": "Variant of the MIT License with the attribution requirement removed.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/mit-0/"
+    },
+    "Apache-2.0": {
+      "name": "Apache License 2.0",
+      "spdx": "Apache-2.0",
+      "category": "Permissive",
+      "description": "Permissive license that includes an express patent grant from contributors and requires noting changes made to the code.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Keep the copyright and license notice", "Note any changes you made"],
+      "limitations": ["No warranty", "No liability", "Can't use contributors' trademarks"],
+      "url": "https://choosealicense.com/licenses/apache-2.0/"
+    },
+    "BSD-2-Clause": {
+      "name": "BSD 2-Clause License",
+      "spdx": "BSD-2-Clause",
+      "category": "Permissive",
+      "description": "Short permissive license similar to MIT that requires preserving the copyright notice and disclaimer.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/bsd-2-clause/"
+    },
+    "BSD-3-Clause": {
+      "name": "BSD 3-Clause License",
+      "spdx": "BSD-3-Clause",
+      "category": "Permissive",
+      "description": "Permissive license like BSD 2-Clause, plus a clause barring use of the author's or organization's name to endorse derived products.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice", "Don't use the author's name to endorse derived products"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/bsd-3-clause/"
+    },
+    "BSD-3-Clause-Clear": {
+      "name": "BSD 3-Clause Clear License",
+      "spdx": "BSD-3-Clause-Clear",
+      "category": "Permissive",
+      "description": "BSD 3-Clause License with an explicit statement that no patent rights are granted.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice", "Don't use the author's name to endorse derived products"],
+      "limitations": ["No warranty", "No liability", "No patent rights granted"],
+      "url": "https://choosealicense.com/licenses/bsd-3-clause-clear/"
+    },
+    "BSD-4-Clause": {
+      "name": "BSD 4-Clause License",
+      "spdx": "BSD-4-Clause",
+      "category": "Permissive",
+      "description": "Older BSD license that also requires crediting the original authors in advertising materials.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [
+        "Keep the copyright and license notice",
+        "Don't use the author's name to endorse derived products",
+        "Credit the authors in advertising materials"
+      ],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/bsd-4-clause/"
+    },
+    "0BSD": {
+      "name": "BSD Zero Clause License",
+      "spdx": "0BSD",
+      "category": "Permissive",
+      "description": "Minimal permissive license with no conditions, not even keeping the copyright notice.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/0bsd/"
+    },
+    "ISC": {
+      "name": "ISC License",
+      "spdx": "ISC",
+      "category": "Permissive",
+      "description": "Functionally equivalent to MIT and BSD 2-Clause, written in simpler language.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/isc/"
+    },
+    "Zlib": {
+      "name": "zlib License",
+      "spdx": "Zlib",
+      "category": "Permissive",
+      "description": "Short permissive license used by the zlib library. Requires marking altered source versions and not misrepresenting their origin.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [
+        "Don't claim you wrote the original software",
+        "Clearly mark versions you changed",
+        "Keep the license notice in the source"
+      ],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/zlib/"
+    },
+    "NCSA": {
+      "name": "University of Illinois/NCSA Open Source License",
+      "spdx": "NCSA",
+      "category": "Permissive",
+      "description": "Permissive license combining terms from MIT and BSD 3-Clause, common in academic and compiler projects.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice", "Don't use the university's name to endorse derived products"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/ncsa/"
+    },
+    "BSL-1.0": {
+      "name": "Boost Software License 1.0",
+      "spdx": "BSL-1.0",
+      "category": "Permissive",
+      "description": "Permissive license designed for C++ and other libraries so compiled binaries can be distributed without carrying the license text.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the license notice in source distributions (not required in compiled binaries)"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/bsl-1.0/"
+    },
+    "MS-PL": {
+      "name": "Microsoft Public License",
+      "spdx": "MS-PL",
+      "category": "Permissive",
+      "description": "Microsoft's permissive license allowing reuse and modification while reserving contributor trademark rights.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability", "No trademark rights granted"],
+      "url": "https://choosealicense.com/licenses/ms-pl/"
+    },
+    "PostgreSQL": {
+      "name": "PostgreSQL License",
+      "spdx": "PostgreSQL",
+      "category": "Permissive",
+      "description": "Short permissive license modeled on MIT and BSD, used by the PostgreSQL database project.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/postgresql/"
+    },
+    "Artistic-2.0": {
+      "name": "Artistic License 2.0",
+      "spdx": "Artistic-2.0",
+      "category": "Permissive",
+      "description": "Permissive license with patent grants and rules for naming or documenting modified distributions.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Keep the copyright and license notice", "Note any changes you made"],
+      "limitations": ["No warranty", "No liability", "Limited trademark rights"],
+      "url": "https://choosealicense.com/licenses/artistic-2.0/"
+    },
+    "LPPL-1.3c": {
+      "name": "LaTeX Project Public License v1.3c",
+      "spdx": "LPPL-1.3c",
+      "category": "Permissive",
+      "description": "License written for LaTeX packages and macros, allowing modification provided altered files are renamed.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Keep the copyright and license notice", "Rename modified files before distributing them"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/lppl-1.3c/"
+    },
+    "Unlicense": {
+      "name": "The Unlicense",
+      "spdx": "Unlicense",
+      "category": "Public Domain",
+      "description": "Public domain dedication written for software, waiving copyright and related rights where legally permitted.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/unlicense/"
+    },
+    "WTFPL": {
+      "name": "Do What The F*ck You Want To Public License",
+      "spdx": "WTFPL",
+      "category": "Public Domain",
+      "description": "Minimal, informal license granting permission to do anything with the work without conditions.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/wtfpl/"
+    },
+    "CC0-1.0": {
+      "name": "Creative Commons Zero v1.0 Universal",
+      "spdx": "CC0-1.0",
+      "category": "Public Domain",
+      "description": "Public domain dedication for code, data, documentation, or media, with a fallback permissive license where dedication is not possible.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [],
+      "limitations": ["No warranty", "No liability", "No patent rights granted", "No trademark rights granted"],
+      "url": "https://choosealicense.com/licenses/cc0-1.0/"
+    },
+    "CC-BY-4.0": {
+      "name": "Creative Commons Attribution 4.0 International",
+      "spdx": "CC-BY-4.0",
+      "category": "Creative & Font",
+      "description": "Allows copying, adapting, and commercial use of creative work as long as attribution is given and changes are noted.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Give appropriate credit", "Note if you changed anything"],
+      "limitations": ["No warranty", "No liability", "No patent rights granted", "No trademark rights granted"],
+      "url": "https://choosealicense.com/licenses/cc-by-4.0/"
+    },
+    "CC-BY-SA-4.0": {
+      "name": "Creative Commons Attribution Share Alike 4.0 International",
+      "spdx": "CC-BY-SA-4.0",
+      "category": "Creative & Font",
+      "description": "Requires attribution and mandates that adapted works be distributed under the same license.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Give appropriate credit", "Share adaptations under the same license"],
+      "limitations": ["No warranty", "No liability", "No patent rights granted", "No trademark rights granted"],
+      "url": "https://choosealicense.com/licenses/cc-by-sa-4.0/"
+    },
+    "OFL-1.1": {
+      "name": "SIL Open Font License 1.1",
+      "spdx": "OFL-1.1",
+      "category": "Creative & Font",
+      "description": "Standard open-source license for fonts. Allows bundling and modification, but modified fonts must be renamed and cannot be sold standalone.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": [
+        "Keep the license and copyright notice",
+        "Don't sell the font by itself",
+        "Rename modified versions",
+        "Use the same license for modified fonts"
+      ],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/ofl-1.1/"
+    },
+    "GPL-2.0": {
+      "name": "GNU General Public License v2.0",
+      "spdx": "GPL-2.0",
+      "category": "Strong Copyleft",
+      "description": "Classic strong copyleft license requiring distributed derivative works to be licensed under GPL-2.0 with source code available.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice", "Note any changes you made"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/gpl-2.0/"
+    },
+    "GPL-3.0": {
+      "name": "GNU General Public License v3.0",
+      "spdx": "GPL-3.0",
+      "category": "Strong Copyleft",
+      "description": "Modern strong copyleft license requiring distributed derivatives to stay under GPL-3.0, adding an explicit patent grant and anti-tivoization terms.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice", "Note any changes you made"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/gpl-3.0/"
+    },
+    "LGPL-2.1": {
+      "name": "GNU Lesser General Public License v2.1",
+      "spdx": "LGPL-2.1",
+      "category": "Weak Copyleft",
+      "description": "Older weak copyleft license for libraries. Applications linking to the library may remain proprietary, while changes to the library must be shared.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Share source code for the library and any changes to it", "Use the same license for your version of the library", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/lgpl-2.1/"
+    },
+    "LGPL-3.0": {
+      "name": "GNU Lesser General Public License v3.0",
+      "spdx": "LGPL-3.0",
+      "category": "Weak Copyleft",
+      "description": "Modern weak copyleft license for libraries, adding GPL-3.0 patent protections while allowing proprietary applications to link to the library.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share source code for the library and any changes to it", "Use the same license for your version of the library", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/lgpl-3.0/"
+    },
+    "AGPL-3.0": {
+      "name": "GNU Affero General Public License v3.0",
+      "spdx": "AGPL-3.0",
+      "category": "Strong Copyleft",
+      "description": "Strong copyleft license that extends GPL-3.0 to network services: users interacting with a modified server must be able to download its source.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": [
+        "Share your source code",
+        "Share source code with users of a modified version over a network",
+        "Use the same license for your version",
+        "Keep the copyright and license notice"
+      ],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/agpl-3.0/"
+    },
+    "MPL-2.0": {
+      "name": "Mozilla Public License 2.0",
+      "spdx": "MPL-2.0",
+      "category": "Weak Copyleft",
+      "description": "File-level weak copyleft license with an express patent grant. Modified MPL files must stay open, but can be combined with proprietary files.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share the source code of any files you changed", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/mpl-2.0/"
+    },
+    "EPL-1.0": {
+      "name": "Eclipse Public License 1.0",
+      "spdx": "EPL-1.0",
+      "category": "Weak Copyleft",
+      "description": "Earlier Eclipse Foundation weak copyleft license with patent grants, commonly used by legacy Java and tooling projects.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share the source code of any files you changed", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/epl-1.0/"
+    },
+    "EPL-2.0": {
+      "name": "Eclipse Public License 2.0",
+      "spdx": "EPL-2.0",
+      "category": "Weak Copyleft",
+      "description": "Current Eclipse Foundation weak copyleft license with clearer GPL compatibility options and updated patent terms.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share the source code of any files you changed", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/epl-2.0/"
+    },
+    "EUPL-1.1": {
+      "name": "European Union Public License 1.1",
+      "spdx": "EUPL-1.1",
+      "category": "Strong Copyleft",
+      "description": "Copyleft license drafted by the European Commission for consistent interpretation across EU member states and official EU languages.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/eupl-1.1/"
+    },
+    "OSL-3.0": {
+      "name": "Open Software License 3.0",
+      "spdx": "OSL-3.0",
+      "category": "Strong Copyleft",
+      "description": "Strong copyleft license with a patent grant that treats external network deployment as distribution.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/osl-3.0/"
+    },
+    "ECL-2.0": {
+      "name": "Educational Community License v2.0",
+      "spdx": "ECL-2.0",
+      "category": "Permissive",
+      "description": "Permissive license based on Apache 2.0 with modified patent termination language, used by academic and research projects.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Keep the copyright and license notice", "Note any changes you made"],
+      "limitations": ["No warranty", "No liability", "Can't use contributors' trademarks"],
+      "url": "https://choosealicense.com/licenses/ecl-2.0/"
+    },
+    "MulanPSL-2.0": {
+      "name": "Mulan Permissive Software License, Version 2",
+      "spdx": "MulanPSL-2.0",
+      "category": "Permissive",
+      "description": "Permissive license with an explicit patent grant, drafted in bilingual Chinese and English and governed under Chinese law.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/mulanpsl-2.0/"
+    }
+  }
+}

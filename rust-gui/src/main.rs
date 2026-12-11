@@ -1,0 +1,691 @@
+// Release builds are GUI-subsystem apps on Windows (no console window).
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+use iced::keyboard::{self, Key, Modifiers};
+use iced::widget::{button, column, container, row, scrollable, text, text_input};
+use iced::{Element, Fill, Size, Subscription, Task, Theme, clipboard, window};
+use serde::{Deserialize, Serialize};
+
+const LICENSES_JSON: &str = include_str!("../../data/licenses.json");
+const TREE_JSON: &str = include_str!("../../data/tree.json");
+
+#[derive(Debug, Clone, Deserialize)]
+struct LicenseFile {
+    licenses: BTreeMap<String, License>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct License {
+    name: String,
+    spdx: String,
+    category: String,
+    description: String,
+    permissions: Vec<String>,
+    conditions: Vec<String>,
+    limitations: Vec<String>,
+    url: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct DecisionTree {
+    start: String,
+    nodes: BTreeMap<String, Question>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct Question {
+    #[serde(default)]
+    question: String,
+    #[serde(default)]
+    answers: Vec<Answer>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct Answer {
+    text: String,
+    #[serde(default)]
+    detail: Option<String>,
+    #[serde(default)]
+    next: Option<String>,
+    #[serde(default)]
+    result: Option<String>,
+    #[serde(default)]
+    explanation: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+enum Page {
+    Home,
+    Question,
+    Result {
+        license_id: String,
+        explanation: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum ThemeChoice {
+    #[default]
+    System,
+    Dark,
+    Light,
+}
+
+impl ThemeChoice {
+    fn next(self) -> Self {
+        match self {
+            Self::System => Self::Dark,
+            Self::Dark => Self::Light,
+            Self::Light => Self::System,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::System => "Theme: System",
+            Self::Dark => "Theme: Dark",
+            Self::Light => "Theme: Light",
+        }
+    }
+}
+
+const DEFAULT_WINDOW: (f32, f32) = (860.0, 760.0);
+const MIN_WINDOW: (f32, f32) = (540.0, 600.0);
+
+/// Persisted preferences (replaces the old Qt `QSettings` store).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Settings {
+    theme: ThemeChoice,
+    width: f32,
+    height: f32,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: ThemeChoice::System,
+            width: DEFAULT_WINDOW.0,
+            height: DEFAULT_WINDOW.1,
+        }
+    }
+}
+
+impl Settings {
+    fn path() -> Option<PathBuf> {
+        let base = if cfg!(windows) {
+            std::env::var_os("APPDATA").map(PathBuf::from)
+        } else if cfg!(target_os = "macos") {
+            std::env::var_os("HOME")
+                .map(|home| PathBuf::from(home).join("Library/Application Support"))
+        } else {
+            std::env::var_os("XDG_CONFIG_HOME")
+                .map(PathBuf::from)
+                .or_else(|| {
+                    std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config"))
+                })
+        }?;
+        Some(base.join("License Chooser").join("settings.json"))
+    }
+
+    fn load() -> Self {
+        Self::path()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|raw| serde_json::from_str::<Self>(&raw).ok())
+            .unwrap_or_default()
+            .sanitized()
+    }
+
+    fn save(&self) {
+        let Some(path) = Self::path() else { return };
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(raw) = serde_json::to_string_pretty(self) {
+            let _ = std::fs::write(path, raw);
+        }
+    }
+
+    fn sanitized(mut self) -> Self {
+        let valid =
+            |v: f32, min: f32, default: f32| if v.is_finite() { v.max(min) } else { default };
+        self.width = valid(self.width, MIN_WINDOW.0, DEFAULT_WINDOW.0);
+        self.height = valid(self.height, MIN_WINDOW.1, DEFAULT_WINDOW.1);
+        self
+    }
+}
+
+/// Opens an http(s) URL in the default browser without going through a shell.
+fn open_url(url: &str) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        return Err(format!("refusing to open non-web URL: {url}"));
+    }
+    let mut command = if cfg!(windows) {
+        let mut c = std::process::Command::new("rundll32");
+        c.args(["url.dll,FileProtocolHandler", url]);
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = std::process::Command::new("open");
+        c.arg(url);
+        c
+    } else {
+        let mut c = std::process::Command::new("xdg-open");
+        c.arg(url);
+        c
+    };
+    command.spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[derive(Debug, Clone)]
+enum Message {
+    Start,
+    Browse,
+    Home,
+    Answer(usize),
+    Back,
+    Restart,
+    SearchChanged(String),
+    CategorySelected(Option<String>),
+    SelectLicense(String),
+    CopySpdx(String),
+    CopyCurrentSpdx,
+    ToggleTheme,
+    OpenUrl(String),
+    Resized(Size),
+    CloseRequested(window::Id),
+}
+
+struct App {
+    licenses: LicenseFile,
+    tree: DecisionTree,
+    page: Page,
+    history: Vec<(String, usize)>,
+    current_node: String,
+    result_origin_questionnaire: bool,
+    search: String,
+    category_filter: Option<String>,
+    selected_license: Option<String>,
+    copied_spdx: Option<String>,
+    theme: ThemeChoice,
+    window_size: Size,
+    status: Option<String>,
+}
+
+impl App {
+    #[cfg(test)]
+    fn new() -> Self {
+        Self::with_settings(Settings::default())
+    }
+
+    fn with_settings(settings: Settings) -> Self {
+        let licenses: LicenseFile =
+            serde_json::from_str(LICENSES_JSON).expect("bundled license catalog is valid");
+        let tree: DecisionTree =
+            serde_json::from_str(TREE_JSON).expect("bundled decision tree is valid");
+        let current_node = tree.start.clone();
+        Self {
+            licenses,
+            tree,
+            page: Page::Home,
+            history: Vec::new(),
+            current_node,
+            result_origin_questionnaire: true,
+            search: String::new(),
+            category_filter: None,
+            selected_license: None,
+            copied_spdx: None,
+            theme: settings.theme,
+            window_size: Size::new(settings.width, settings.height),
+            status: None,
+        }
+    }
+
+    fn settings(&self) -> Settings {
+        Settings {
+            theme: self.theme,
+            width: self.window_size.width,
+            height: self.window_size.height,
+        }
+        .sanitized()
+    }
+
+    fn update(&mut self, message: Message) -> Task<Message> {
+        match message {
+            Message::Start => {
+                self.restart();
+                self.page = Page::Question;
+            }
+            Message::Browse => self.page = Page::Home,
+            Message::Home => {
+                self.restart();
+                self.search.clear();
+                self.category_filter = None;
+                self.selected_license = None;
+                self.page = Page::Home;
+            }
+            Message::Answer(index) => {
+                let Some(question) = self.tree.nodes.get(&self.current_node) else {
+                    return Task::none();
+                };
+                let Some(answer) = question.answers.get(index).cloned() else {
+                    return Task::none();
+                };
+                self.history.push((self.current_node.clone(), index));
+                if let Some(license_id) = answer.result {
+                    self.result_origin_questionnaire = true;
+                    self.copied_spdx = None;
+                    self.page = Page::Result {
+                        license_id,
+                        explanation: answer
+                            .explanation
+                            .unwrap_or_else(|| "Matches your selections.".into()),
+                    };
+                } else if let Some(next) = answer.next {
+                    self.current_node = next;
+                }
+            }
+            Message::Back => {
+                self.copied_spdx = None;
+                if self.result_origin_questionnaire {
+                    if let Some((node, _)) = self.history.pop() {
+                        self.current_node = node;
+                        self.page = Page::Question;
+                    } else {
+                        self.page = Page::Home;
+                    }
+                } else {
+                    self.selected_license = None;
+                    self.page = Page::Home;
+                }
+            }
+            Message::Restart => {
+                self.restart();
+                self.page = Page::Question;
+            }
+            Message::SearchChanged(value) => self.search = value,
+            Message::CategorySelected(category) => self.category_filter = category,
+            Message::SelectLicense(id) => {
+                self.result_origin_questionnaire = false;
+                self.selected_license = Some(id.clone());
+                self.copied_spdx = None;
+                self.page = Page::Result {
+                    license_id: id,
+                    explanation: String::new(),
+                };
+            }
+            Message::CopySpdx(spdx) => {
+                self.copied_spdx = Some(spdx.clone());
+                return clipboard::write(spdx);
+            }
+            Message::CopyCurrentSpdx => {
+                if let Page::Result { license_id, .. } = &self.page
+                    && let Some(license) = self.licenses.licenses.get(license_id)
+                {
+                    let spdx = license.spdx.clone();
+                    self.copied_spdx = Some(spdx.clone());
+                    return clipboard::write(spdx);
+                }
+            }
+            Message::ToggleTheme => {
+                self.theme = self.theme.next();
+                self.settings().save();
+            }
+            Message::OpenUrl(url) => {
+                self.status = open_url(&url)
+                    .err()
+                    .map(|e| format!("Could not open browser: {e}"));
+            }
+            Message::Resized(size) => self.window_size = size,
+            Message::CloseRequested(id) => {
+                self.settings().save();
+                return window::close(id);
+            }
+        }
+        Task::none()
+    }
+
+    fn restart(&mut self) {
+        self.history.clear();
+        self.current_node = self.tree.start.clone();
+        self.selected_license = None;
+        self.copied_spdx = None;
+    }
+
+    fn subscription(&self) -> Subscription<Message> {
+        Subscription::batch([
+            window::resize_events().map(|(_, size)| Message::Resized(size)),
+            window::close_requests().map(Message::CloseRequested),
+            Self::keyboard_subscription(),
+        ])
+    }
+
+    fn keyboard_subscription() -> Subscription<Message> {
+        keyboard::listen().filter_map(|event| match event {
+            keyboard::Event::KeyPressed { key, modifiers, .. } => match key {
+                Key::Named(keyboard::key::Named::Backspace) => Some(Message::Back),
+                Key::Character(ref c)
+                    if modifiers.contains(Modifiers::CTRL) && c.eq_ignore_ascii_case("c") =>
+                {
+                    Some(Message::CopyCurrentSpdx)
+                }
+                Key::Character(ref c) if modifiers.is_empty() => {
+                    let digit = c.chars().next().and_then(|ch| ch.to_digit(10))?;
+                    (1..=9)
+                        .contains(&digit)
+                        .then_some(Message::Answer((digit - 1) as usize))
+                }
+                _ => None,
+            },
+            _ => None,
+        })
+    }
+
+    fn view(&self) -> Element<'_, Message> {
+        let header = row![
+            button(text("License Chooser").size(22)).on_press(Message::Home),
+            button("Questionnaire").on_press(Message::Start),
+            button("Browse licenses").on_press(Message::Browse),
+            button(self.theme.label()).on_press(Message::ToggleTheme),
+        ]
+        .spacing(12)
+        .padding(16);
+        let content = match &self.page {
+            Page::Home => self.home_view(),
+            Page::Question => self.question_view(),
+            Page::Result {
+                license_id,
+                explanation,
+            } => self.result_view(license_id, explanation),
+        };
+        let mut body = column![header].spacing(18).padding(20);
+        if let Some(status) = &self.status {
+            body = body.push(text(status));
+        }
+        container(body.push(content))
+            .width(Fill)
+            .height(Fill)
+            .into()
+    }
+
+    fn home_view(&self) -> Element<'_, Message> {
+        let categories: BTreeSet<String> = self
+            .licenses
+            .licenses
+            .values()
+            .map(|license| license.category.clone())
+            .collect();
+        let mut category_row = row![
+            button(if self.category_filter.is_none() {
+                "All (active)"
+            } else {
+                "All"
+            })
+            .on_press(Message::CategorySelected(None)),
+        ]
+        .spacing(8);
+        for category in categories {
+            let active = self.category_filter.as_deref() == Some(category.as_str());
+            let label = if active {
+                format!("{category} ✓")
+            } else {
+                category.clone()
+            };
+            category_row = category_row
+                .push(button(text(label)).on_press(Message::CategorySelected(Some(category))));
+        }
+
+        let mut entries = column![
+            text("Choose an open source license with confidence").size(30),
+            text(format!(
+                "{} licenses in the catalog",
+                self.licenses.licenses.len()
+            )),
+            row![
+                button("Start the questionnaire").on_press(Message::Start),
+                text_input(
+                    "Search name, SPDX ID, category, or description",
+                    &self.search
+                )
+                .on_input(Message::SearchChanged)
+                .width(Fill)
+            ]
+            .spacing(12),
+            scrollable(category_row).direction(scrollable::Direction::Horizontal(
+                scrollable::Scrollbar::default()
+            )),
+        ]
+        .spacing(16);
+        for (id, license) in self.filtered_licenses() {
+            entries = entries.push(
+                button(
+                    row![
+                        column![
+                            text(&license.name).size(18),
+                            text(format!("{} · {}", license.spdx, license.category)),
+                            text(&license.description).size(14)
+                        ]
+                        .spacing(4),
+                        text("View →")
+                    ]
+                    .spacing(20)
+                    .width(Fill),
+                )
+                .width(Fill)
+                .padding(12)
+                .on_press(Message::SelectLicense(id.clone())),
+            );
+        }
+        container(scrollable(entries).height(Fill))
+            .width(Fill)
+            .height(Fill)
+            .into()
+    }
+
+    fn filtered_licenses(&self) -> Vec<(&String, &License)> {
+        let query = self.search.to_lowercase();
+        self.licenses
+            .licenses
+            .iter()
+            .filter(|(id, license)| {
+                let category_ok = self
+                    .category_filter
+                    .as_deref()
+                    .is_none_or(|cat| license.category == cat);
+                if !category_ok {
+                    return false;
+                }
+                if query.is_empty() {
+                    return true;
+                }
+                let haystack = format!(
+                    "{} {} {} {}",
+                    id, license.name, license.category, license.description
+                )
+                .to_lowercase();
+                haystack.contains(&query)
+            })
+            .collect()
+    }
+
+    fn question_view(&self) -> Element<'_, Message> {
+        let Some(question) = self.tree.nodes.get(&self.current_node) else {
+            return column![
+                text("Question not found"),
+                button("Start over").on_press(Message::Restart)
+            ]
+            .into();
+        };
+        let mut content = column![
+            text(format!("Question {}", self.history.len() + 1)).size(14),
+            text(&question.question).size(28),
+        ]
+        .spacing(16);
+        for (index, answer) in question.answers.iter().enumerate() {
+            content = content.push(
+                button(
+                    column![
+                        text(&answer.text).size(17),
+                        text(answer.detail.as_deref().unwrap_or("")).size(14)
+                    ]
+                    .spacing(5),
+                )
+                .width(Fill)
+                .padding(14)
+                .on_press(Message::Answer(index)),
+            );
+        }
+        content = content.push(
+            row![
+                button("Back").on_press(Message::Back),
+                button("Start over").on_press(Message::Restart)
+            ]
+            .spacing(10),
+        );
+        container(content).width(Fill).max_width(850).into()
+    }
+
+    fn result_view(&self, id: &str, explanation: &str) -> Element<'_, Message> {
+        let Some(license) = self.licenses.licenses.get(id) else {
+            return column![
+                text(format!("License not found: {id}")),
+                button("Back").on_press(Message::Back)
+            ]
+            .into();
+        };
+        let mut detail = column![
+            text(if self.result_origin_questionnaire {
+                "Recommended license"
+            } else {
+                "License details"
+            })
+            .size(14),
+            text(format!("{} ({})", license.name, license.spdx)).size(30),
+            text(format!("Category: {}", license.category)),
+            text(&license.description).size(16),
+        ]
+        .spacing(14);
+        if !explanation.is_empty() {
+            detail = detail.push(text(format!("Why: {explanation}")));
+        }
+        let copy_label = if self.copied_spdx.as_deref() == Some(license.spdx.as_str()) {
+            format!("Copied {} ✓", license.spdx)
+        } else {
+            format!("Copy SPDX ({})", license.spdx)
+        };
+        detail = detail
+            .push(detail_list("Permissions", &license.permissions))
+            .push(detail_list("Conditions", &license.conditions))
+            .push(detail_list("Limitations", &license.limitations))
+            .push(text(format!("Details: {}", license.url)))
+            .push(
+                row![
+                    button(text(copy_label)).on_press(Message::CopySpdx(license.spdx.clone())),
+                    button("Open license page").on_press(Message::OpenUrl(license.url.clone())),
+                    button("Back").on_press(Message::Back),
+                    button("New recommendation").on_press(Message::Restart)
+                ]
+                .spacing(10),
+            );
+        container(scrollable(detail).height(Fill))
+            .width(Fill)
+            .max_width(850)
+            .into()
+    }
+}
+
+fn detail_list<'a>(title: &'a str, values: &'a [String]) -> Element<'a, Message> {
+    let mut section = column![text(title).size(19)].spacing(5);
+    if values.is_empty() {
+        section = section.push(text("None listed"));
+    } else {
+        for value in values {
+            section = section.push(text(format!("• {value}")));
+        }
+    }
+    section.into()
+}
+
+fn main() -> iced::Result {
+    let settings = Settings::load();
+    iced::application(move || App::with_settings(settings), App::update, App::view)
+        .title("License Chooser")
+        .subscription(App::subscription)
+        .theme(|app: &App| match app.theme {
+            ThemeChoice::System => None,
+            ThemeChoice::Dark => Some(Theme::Dark),
+            ThemeChoice::Light => Some(Theme::Light),
+        })
+        .window(window::Settings {
+            size: Size::new(settings.width, settings.height),
+            min_size: Some(Size::new(MIN_WINDOW.0, MIN_WINDOW.1)),
+            exit_on_close_request: false,
+            ..window::Settings::default()
+        })
+        .run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bundled_catalog_and_tree_load_cleanly() {
+        let app = App::new();
+        assert!(!app.licenses.licenses.is_empty());
+        assert!(app.tree.nodes.contains_key(&app.tree.start));
+    }
+
+    #[test]
+    fn search_and_category_filter_narrow_results() {
+        let mut app = App::new();
+        let all_count = app.filtered_licenses().len();
+        assert!(all_count > 10);
+
+        app.search = "mit".into();
+        let mit_results = app.filtered_licenses();
+        assert!(!mit_results.is_empty());
+        assert!(mit_results.len() < all_count);
+        assert!(
+            mit_results
+                .iter()
+                .any(|(id, _)| id.eq_ignore_ascii_case("mit"))
+        );
+
+        app.search.clear();
+        let first_category = app
+            .licenses
+            .licenses
+            .values()
+            .next()
+            .unwrap()
+            .category
+            .clone();
+        app.category_filter = Some(first_category.clone());
+        let cat_results = app.filtered_licenses();
+        assert!(!cat_results.is_empty());
+        assert!(
+            cat_results
+                .iter()
+                .all(|(_, l)| l.category == first_category)
+        );
+    }
+
+    #[test]
+    fn questionnaire_navigation_and_back_work() {
+        let mut app = App::new();
+        let _ = app.update(Message::Start);
+        assert!(matches!(app.page, Page::Question));
+        let start_node = app.current_node.clone();
+
+        let _ = app.update(Message::Answer(0));
+        assert_eq!(app.history.len(), 1);
+
+        let _ = app.update(Message::Back);
+        assert_eq!(app.current_node, start_node);
+        assert!(matches!(app.page, Page::Question));
+    }
+}
