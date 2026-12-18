@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use iced::keyboard::{self, Key, Modifiers};
 use iced::widget::{button, column, container, row, scrollable, text, text_input};
-use iced::{Element, Fill, Size, Subscription, Task, Theme, clipboard, window};
+use iced::{Element, Fill, Size, Subscription, Task, clipboard, window};
 use serde::{Deserialize, Serialize};
 
 const LICENSES_JSON: &str = include_str!("../../data/licenses.json");
@@ -268,6 +268,9 @@ impl App {
                 self.page = Page::Home;
             }
             Message::Answer(index) => {
+                if !matches!(self.page, Page::Question) {
+                    return Task::none();
+                }
                 let Some(question) = self.tree.nodes.get(&self.current_node) else {
                     return Task::none();
                 };
@@ -289,6 +292,9 @@ impl App {
                 }
             }
             Message::Back => {
+                if matches!(self.page, Page::Home) {
+                    return Task::none();
+                }
                 self.copied_spdx = None;
                 if self.result_origin_questionnaire {
                     if let Some((node, _)) = self.history.pop() {
@@ -351,6 +357,7 @@ impl App {
     fn restart(&mut self) {
         self.history.clear();
         self.current_node = self.tree.start.clone();
+        self.result_origin_questionnaire = true;
         self.selected_license = None;
         self.copied_spdx = None;
     }
@@ -609,16 +616,19 @@ fn detail_list<'a>(title: &'a str, values: &'a [String]) -> Element<'a, Message>
     section.into()
 }
 
+mod win11;
+
 fn main() -> iced::Result {
     let settings = Settings::load();
     iced::application(move || App::with_settings(settings), App::update, App::view)
         .title("License Chooser")
         .subscription(App::subscription)
         .theme(|app: &App| match app.theme {
-            ThemeChoice::System => None,
-            ThemeChoice::Dark => Some(Theme::Dark),
-            ThemeChoice::Light => Some(Theme::Light),
+            ThemeChoice::System => Some(win11::theme(win11::system_is_dark())),
+            ThemeChoice::Dark => Some(win11::theme(true)),
+            ThemeChoice::Light => Some(win11::theme(false)),
         })
+        .default_font(win11::FONT)
         .window(window::Settings {
             size: Size::new(settings.width, settings.height),
             min_size: Some(Size::new(MIN_WINDOW.0, MIN_WINDOW.1)),
@@ -687,5 +697,50 @@ mod tests {
         let _ = app.update(Message::Back);
         assert_eq!(app.current_node, start_node);
         assert!(matches!(app.page, Page::Question));
+    }
+
+    #[test]
+    fn keyboard_shortcuts_do_not_hijack_home_or_result_pages() {
+        let mut app = App::new();
+        assert!(matches!(app.page, Page::Home));
+
+        // Typing a digit on Home must not answer the background questionnaire.
+        let _ = app.update(Message::Answer(0));
+        assert!(matches!(app.page, Page::Home));
+        assert!(app.history.is_empty());
+
+        // Advance once, browse back to Home, then press Backspace: must stay on Home.
+        let _ = app.update(Message::Start);
+        let _ = app.update(Message::Answer(0));
+        let _ = app.update(Message::Browse);
+        assert!(matches!(app.page, Page::Home));
+        let _ = app.update(Message::Back);
+        assert!(matches!(app.page, Page::Home));
+
+        // Digit shortcuts on Result must not mutate questionnaire state.
+        let _ = app.update(Message::SelectLicense("MIT".into()));
+        let history_len = app.history.len();
+        let _ = app.update(Message::Answer(0));
+        assert!(matches!(
+            app.page,
+            Page::Result { ref license_id, .. } if license_id == "MIT"
+        ));
+        assert_eq!(app.history.len(), history_len);
+    }
+
+    #[test]
+    fn back_after_catalog_view_then_questionnaire_returns_to_previous_question() {
+        let mut app = App::new();
+        let _ = app.update(Message::SelectLicense("MIT".into()));
+        assert!(!app.result_origin_questionnaire);
+
+        let _ = app.update(Message::Start);
+        let start_node = app.current_node.clone();
+        let _ = app.update(Message::Answer(0));
+        assert_ne!(app.current_node, start_node);
+
+        let _ = app.update(Message::Back);
+        assert!(matches!(app.page, Page::Question));
+        assert_eq!(app.current_node, start_node);
     }
 }
