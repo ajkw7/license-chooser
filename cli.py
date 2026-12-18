@@ -132,7 +132,7 @@ def main(argv: list[str] | None = None) -> int:
             matches = [
                 info
                 for info in engine.all_licenses()
-                if query in " ".join((info.spdx, info.name, info.category, info.description)).casefold()
+                if query in f"{info.spdx} {info.name} {info.category} {info.description}".casefold()
             ]
             if args.json:
                 print(json.dumps([_license_record(info) for info in matches], indent=2))
@@ -163,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except (KeyError, ValueError) as exc:
         parser.error(str(exc))
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, EOFError):
         print("\nRecommendation cancelled.", file=sys.stderr)
         return 130
     return 2
