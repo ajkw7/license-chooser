@@ -45,23 +45,47 @@ pub fn theme(dark: bool) -> Theme {
 }
 
 /// Whether Windows is set to dark app mode (registry `AppsUseLightTheme`).
-/// Defaults to dark if it cannot be read.
+/// Defaults to dark if it cannot be read. Reads the registry in-process, but
+/// callers should still cache the result instead of calling this per frame.
 #[cfg(windows)]
 pub fn system_is_dark() -> bool {
-    use std::os::windows::process::CommandExt;
-    std::process::Command::new("reg")
-        .args([
-            "query",
-            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-            "/v",
-            "AppsUseLightTheme",
-        ])
-        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-        .output()
-        .ok()
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .map(|s| !s.trim_end().ends_with("0x1"))
-        .unwrap_or(true)
+    use std::ffi::c_void;
+
+    #[link(name = "advapi32")]
+    unsafe extern "system" {
+        fn RegGetValueW(
+            key: *mut c_void,
+            sub_key: *const u16,
+            value: *const u16,
+            flags: u32,
+            value_type: *mut u32,
+            data: *mut c_void,
+            data_size: *mut u32,
+        ) -> i32;
+    }
+    // Predefined handles are sign-extended 32-bit values.
+    const HKEY_CURRENT_USER: isize = 0x8000_0001_u32 as i32 as isize;
+    const RRF_RT_REG_DWORD: u32 = 0x10;
+
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let sub_key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+    let value = wide("AppsUseLightTheme");
+    let mut light = 0_u32;
+    let mut size = size_of::<u32>() as u32;
+    // SAFETY: both names are NUL-terminated and outlive the call, and `light`
+    // is a writable buffer of exactly `size` bytes.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER as *mut c_void,
+            sub_key.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&raw mut light).cast(),
+            &mut size,
+        )
+    };
+    status != 0 || light != 1
 }
 
 /// Non-Windows fallback for system theme detection; defaults to dark.

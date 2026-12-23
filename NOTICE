@@ -6,3 +6,6 @@ This product includes software developed by ajkw7
 
 License metadata in data/ is derived from choosealicense.com
 (https://choosealicense.com), licensed under CC-BY-3.0.
+
+License texts in data/texts.json are copied from the SPDX License List 3.29.0
+(https://github.com/spdx/license-list-data).

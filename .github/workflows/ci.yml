@@ -16,12 +16,12 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
-      - run: python -m compileall -q app tests cli.py
+      - run: uv run --locked python -m compileall -q app tests cli.py
       - name: Run unit tests
-        run: python -m unittest discover -s tests -v
+        run: uv run --locked python -m unittest discover -s tests -v
 
   rust-gui:
     name: Rust Iced GUI (${{ matrix.os }})
@@ -36,8 +36,6 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust-gui
       - name: Install Linux Iced dependencies
         if: runner.os == 'Linux'
         run: |
@@ -46,3 +44,19 @@ jobs:
       - run: cargo fmt --manifest-path rust-gui/Cargo.toml -- --check
       - run: cargo clippy --manifest-path rust-gui/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --manifest-path rust-gui/Cargo.toml
+
+  deny:
+    name: Cargo Deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  vet:
+    name: Cargo Vet
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@cargo-vet
+      - run: cargo vet --locked

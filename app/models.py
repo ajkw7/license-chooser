@@ -30,6 +30,7 @@ class LicenseInfo:
     limitations: tuple[str, ...]
     url: str
     category: str = "Other"
+    deprecated_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

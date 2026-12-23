@@ -132,9 +132,9 @@
       "name": "Microsoft Public License",
       "spdx": "MS-PL",
       "category": "Permissive",
-      "description": "Microsoft's permissive license allowing reuse and modification while reserving contributor trademark rights.",
-      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
-      "conditions": ["Keep the copyright and license notice"],
+      "description": "Microsoft's permissive license with a patent grant from each contributor. Source code you distribute must stay under MS-PL; contributor trademarks are not licensed.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Keep the copyright and license notice", "Use the same license for source code you distribute"],
       "limitations": ["No warranty", "No liability", "No trademark rights granted"],
       "url": "https://choosealicense.com/licenses/ms-pl/"
     },
@@ -233,51 +233,115 @@
       "limitations": ["No warranty", "No liability"],
       "url": "https://choosealicense.com/licenses/ofl-1.1/"
     },
-    "GPL-2.0": {
-      "name": "GNU General Public License v2.0",
-      "spdx": "GPL-2.0",
+    "GPL-2.0-only": {
+      "name": "GNU General Public License v2.0 only",
+      "spdx": "GPL-2.0-only",
+      "deprecated_ids": ["GPL-2.0"],
       "category": "Strong Copyleft",
-      "description": "Classic strong copyleft license requiring distributed derivative works to be licensed under GPL-2.0 with source code available.",
+      "description": "Classic strong copyleft license requiring distributed derivative works to be licensed under GPL-2.0 with source code available. Your code is available under version 2 only.",
       "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
       "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice", "Note any changes you made"],
       "limitations": ["No warranty", "No liability"],
       "url": "https://choosealicense.com/licenses/gpl-2.0/"
     },
-    "GPL-3.0": {
-      "name": "GNU General Public License v3.0",
-      "spdx": "GPL-3.0",
+    "GPL-2.0-or-later": {
+      "name": "GNU General Public License v2.0 or later",
+      "spdx": "GPL-2.0-or-later",
+      "deprecated_ids": ["GPL-2.0+"],
       "category": "Strong Copyleft",
-      "description": "Modern strong copyleft license requiring distributed derivatives to stay under GPL-3.0, adding an explicit patent grant and anti-tivoization terms.",
+      "description": "Classic strong copyleft license requiring distributed derivative works to be licensed under GPL-2.0 with source code available. Recipients may choose version 2 or any later version.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice", "Note any changes you made"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/gpl-2.0/"
+    },
+    "GPL-3.0-only": {
+      "name": "GNU General Public License v3.0 only",
+      "spdx": "GPL-3.0-only",
+      "deprecated_ids": ["GPL-3.0"],
+      "category": "Strong Copyleft",
+      "description": "Modern strong copyleft license requiring distributed derivatives to stay under GPL-3.0, adding an explicit patent grant and anti-tivoization terms. Your code is available under version 3 only.",
       "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
       "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice", "Note any changes you made"],
       "limitations": ["No warranty", "No liability"],
       "url": "https://choosealicense.com/licenses/gpl-3.0/"
     },
-    "LGPL-2.1": {
-      "name": "GNU Lesser General Public License v2.1",
-      "spdx": "LGPL-2.1",
+    "GPL-3.0-or-later": {
+      "name": "GNU General Public License v3.0 or later",
+      "spdx": "GPL-3.0-or-later",
+      "deprecated_ids": ["GPL-3.0+"],
+      "category": "Strong Copyleft",
+      "description": "Modern strong copyleft license requiring distributed derivatives to stay under GPL-3.0, adding an explicit patent grant and anti-tivoization terms. Recipients may choose version 3 or any later version.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice", "Note any changes you made"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/gpl-3.0/"
+    },
+    "LGPL-2.1-only": {
+      "name": "GNU Lesser General Public License v2.1 only",
+      "spdx": "LGPL-2.1-only",
+      "deprecated_ids": ["LGPL-2.1"],
       "category": "Weak Copyleft",
-      "description": "Older weak copyleft license for libraries. Applications linking to the library may remain proprietary, while changes to the library must be shared.",
+      "description": "Older weak copyleft license for libraries. Applications linking to the library may remain proprietary, while changes to the library must be shared. Your code is available under version 2.1 only.",
       "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
       "conditions": ["Share source code for the library and any changes to it", "Use the same license for your version of the library", "Keep the copyright and license notice"],
       "limitations": ["No warranty", "No liability"],
       "url": "https://choosealicense.com/licenses/lgpl-2.1/"
     },
-    "LGPL-3.0": {
-      "name": "GNU Lesser General Public License v3.0",
-      "spdx": "LGPL-3.0",
+    "LGPL-2.1-or-later": {
+      "name": "GNU Lesser General Public License v2.1 or later",
+      "spdx": "LGPL-2.1-or-later",
+      "deprecated_ids": ["LGPL-2.1+"],
       "category": "Weak Copyleft",
-      "description": "Modern weak copyleft license for libraries, adding GPL-3.0 patent protections while allowing proprietary applications to link to the library.",
+      "description": "Older weak copyleft license for libraries. Applications linking to the library may remain proprietary, while changes to the library must be shared. Recipients may choose version 2.1 or any later version.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
+      "conditions": ["Share source code for the library and any changes to it", "Use the same license for your version of the library", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/lgpl-2.1/"
+    },
+    "LGPL-3.0-only": {
+      "name": "GNU Lesser General Public License v3.0 only",
+      "spdx": "LGPL-3.0-only",
+      "deprecated_ids": ["LGPL-3.0"],
+      "category": "Weak Copyleft",
+      "description": "Modern weak copyleft license for libraries, adding GPL-3.0 patent protections while allowing proprietary applications to link to the library. Your code is available under version 3 only.",
       "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
       "conditions": ["Share source code for the library and any changes to it", "Use the same license for your version of the library", "Keep the copyright and license notice"],
       "limitations": ["No warranty", "No liability"],
       "url": "https://choosealicense.com/licenses/lgpl-3.0/"
     },
-    "AGPL-3.0": {
-      "name": "GNU Affero General Public License v3.0",
-      "spdx": "AGPL-3.0",
+    "LGPL-3.0-or-later": {
+      "name": "GNU Lesser General Public License v3.0 or later",
+      "spdx": "LGPL-3.0-or-later",
+      "deprecated_ids": ["LGPL-3.0+"],
+      "category": "Weak Copyleft",
+      "description": "Modern weak copyleft license for libraries, adding GPL-3.0 patent protections while allowing proprietary applications to link to the library. Recipients may choose version 3 or any later version.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share source code for the library and any changes to it", "Use the same license for your version of the library", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/lgpl-3.0/"
+    },
+    "AGPL-3.0-only": {
+      "name": "GNU Affero General Public License v3.0 only",
+      "spdx": "AGPL-3.0-only",
+      "deprecated_ids": ["AGPL-3.0"],
       "category": "Strong Copyleft",
-      "description": "Strong copyleft license that extends GPL-3.0 to network services: users interacting with a modified server must be able to download its source.",
+      "description": "Strong copyleft license that extends GPL-3.0 to network services: users interacting with a modified server must be able to download its source. Your code is available under version 3 only.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": [
+        "Share your source code",
+        "Share source code with users of a modified version over a network",
+        "Use the same license for your version",
+        "Keep the copyright and license notice"
+      ],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/agpl-3.0/"
+    },
+    "AGPL-3.0-or-later": {
+      "name": "GNU Affero General Public License v3.0 or later",
+      "spdx": "AGPL-3.0-or-later",
+      "category": "Strong Copyleft",
+      "description": "Strong copyleft license that extends GPL-3.0 to network services: users interacting with a modified server must be able to download its source. Recipients may choose version 3 or any later version.",
       "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
       "conditions": [
         "Share your source code",
@@ -322,11 +386,21 @@
       "name": "European Union Public License 1.1",
       "spdx": "EUPL-1.1",
       "category": "Strong Copyleft",
-      "description": "Copyleft license drafted by the European Commission for consistent interpretation across EU member states and official EU languages.",
-      "permissions": ["Commercial use", "Modification", "Distribution", "Private use"],
-      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice"],
+      "description": "Copyleft license drafted by the European Commission in official EU languages, with a patent grant. Giving others online access to the software's essential functionality counts as distribution.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share your source code", "Network use counts as distribution", "Use the same license for your version", "Keep the copyright and license notice"],
       "limitations": ["No warranty", "No liability"],
       "url": "https://choosealicense.com/licenses/eupl-1.1/"
+    },
+    "EUPL-1.2": {
+      "name": "European Union Public License 1.2",
+      "spdx": "EUPL-1.2",
+      "category": "Strong Copyleft",
+      "description": "Current EUPL, drafted by the European Commission in official EU languages, with a patent grant. Online access to the software's essential functionality counts as distribution. Extends the compatible licenses to GPL-3.0, AGPL-3.0, LGPL and MPL-2.0.",
+      "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
+      "conditions": ["Share your source code", "Network use counts as distribution", "Use the same license for your version", "Keep the copyright and license notice"],
+      "limitations": ["No warranty", "No liability"],
+      "url": "https://choosealicense.com/licenses/eupl-1.2/"
     },
     "OSL-3.0": {
       "name": "Open Software License 3.0",
@@ -334,7 +408,7 @@
       "category": "Strong Copyleft",
       "description": "Strong copyleft license with a patent grant that treats external network deployment as distribution.",
       "permissions": ["Commercial use", "Modification", "Distribution", "Private use", "Patent use"],
-      "conditions": ["Share your source code", "Use the same license for your version", "Keep the copyright and license notice"],
+      "conditions": ["Share your source code", "Network use counts as distribution", "Use the same license for your version", "Keep the copyright and license notice"],
       "limitations": ["No warranty", "No liability"],
       "url": "https://choosealicense.com/licenses/osl-3.0/"
     },

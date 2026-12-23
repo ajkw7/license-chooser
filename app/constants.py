@@ -18,6 +18,7 @@ ASSET_DIR = BASE_DIR / "assets"
 
 TREE_FILE = DATA_DIR / "tree.json"
 LICENSE_FILE = DATA_DIR / "licenses.json"
+TEXTS_FILE = DATA_DIR / "texts.json"
 
 ICON_FILE = ASSET_DIR / "icon.svg"
 ICON_PNG_FILE = ASSET_DIR / "icon.png"
