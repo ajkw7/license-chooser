@@ -2,12 +2,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::ErrorKind;
 use std::path::PathBuf;
+use std::time::Duration;
 
 use iced::keyboard::{self, Key, Modifiers};
 use iced::widget::{button, column, container, row, scrollable, text, text_input};
-use iced::{Element, Fill, Size, Subscription, Task, clipboard, window};
+use iced::{Element, Fill, Size, Subscription, Task, clipboard, time, window};
 use serde::{Deserialize, Serialize};
+
+use license_texts::{LicenseTexts, current_year, write_license};
 
 const LICENSES_JSON: &str = include_str!("../../data/licenses.json");
 const TREE_JSON: &str = include_str!("../../data/tree.json");
@@ -21,6 +25,9 @@ struct LicenseFile {
 struct License {
     name: String,
     spdx: String,
+    /// Former SPDX IDs, so that a search for one still finds the license.
+    #[serde(default)]
+    deprecated_ids: Vec<String>,
     category: String,
     description: String,
     permissions: Vec<String>,
@@ -95,6 +102,7 @@ impl ThemeChoice {
 
 const DEFAULT_WINDOW: (f32, f32) = (860.0, 760.0);
 const MIN_WINDOW: (f32, f32) = (540.0, 600.0);
+const SYSTEM_THEME_INTERVAL: Duration = Duration::from_secs(2);
 
 /// Persisted preferences (replaces the old Qt `QSettings` store).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -194,13 +202,32 @@ enum Message {
     CopySpdx(String),
     CopyCurrentSpdx,
     ToggleTheme,
+    SystemThemeChanged(bool),
     OpenUrl(String),
     Resized(Size),
     CloseRequested(window::Id),
+    YearChanged(String),
+    HolderChanged(String),
+    SaveLicense,
+    FolderChosen {
+        text: String,
+        folder: Option<PathBuf>,
+    },
+    ConfirmOverwrite,
+    CancelOverwrite,
+    CopyNotice(String),
+}
+
+/// A save that waits for the user to allow replacing an existing file.
+#[derive(Debug, Clone, PartialEq)]
+struct PendingSave {
+    path: PathBuf,
+    text: String,
 }
 
 struct App {
     licenses: LicenseFile,
+    texts: LicenseTexts,
     tree: DecisionTree,
     page: Page,
     history: Vec<(String, usize)>,
@@ -211,8 +238,14 @@ struct App {
     selected_license: Option<String>,
     copied_spdx: Option<String>,
     theme: ThemeChoice,
+    /// Cached system setting; `system_theme_subscription` keeps it current.
+    system_is_dark: bool,
     window_size: Size,
     status: Option<String>,
+    year: String,
+    holder: String,
+    pending_save: Option<PendingSave>,
+    save_status: Option<String>,
 }
 
 impl App {
@@ -229,6 +262,7 @@ impl App {
         let current_node = tree.start.clone();
         Self {
             licenses,
+            texts: LicenseTexts::load(),
             tree,
             page: Page::Home,
             history: Vec::new(),
@@ -239,8 +273,13 @@ impl App {
             selected_license: None,
             copied_spdx: None,
             theme: settings.theme,
+            system_is_dark: win11::system_is_dark(),
             window_size: Size::new(settings.width, settings.height),
             status: None,
+            year: current_year().to_string(),
+            holder: String::new(),
+            pending_save: None,
+            save_status: None,
         }
     }
 
@@ -254,6 +293,22 @@ impl App {
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
+        // A pending overwrite and its result belong to the page they were made on.
+        if matches!(
+            message,
+            Message::Start
+                | Message::Browse
+                | Message::Home
+                | Message::Back
+                | Message::Restart
+                | Message::SelectLicense(_)
+                | Message::YearChanged(_)
+                | Message::HolderChanged(_)
+                | Message::SaveLicense
+        ) {
+            self.pending_save = None;
+            self.save_status = None;
+        }
         match message {
             Message::Start => {
                 self.restart();
@@ -340,6 +395,7 @@ impl App {
                 self.theme = self.theme.next();
                 self.settings().save();
             }
+            Message::SystemThemeChanged(dark) => self.system_is_dark = dark,
             Message::OpenUrl(url) => {
                 self.status = open_url(&url)
                     .err()
@@ -350,8 +406,54 @@ impl App {
                 self.settings().save();
                 return window::close(id);
             }
+            Message::YearChanged(year) => self.year = year,
+            Message::HolderChanged(holder) => self.holder = holder,
+            Message::SaveLicense => {
+                let Page::Result { license_id, .. } = &self.page else {
+                    return Task::none();
+                };
+                match self.texts.render(license_id, &self.year, &self.holder) {
+                    Ok(text) => {
+                        let dialog = rfd::AsyncFileDialog::new()
+                            .set_title("Choose the project folder for LICENSE")
+                            .pick_folder();
+                        return Task::perform(dialog, move |folder| Message::FolderChosen {
+                            text: text.clone(),
+                            folder: folder.map(|folder| folder.path().to_path_buf()),
+                        });
+                    }
+                    Err(error) => self.save_status = Some(error),
+                }
+            }
+            Message::FolderChosen { text, folder } => {
+                if let Some(folder) = folder {
+                    let path = folder.join("LICENSE");
+                    self.save(PendingSave { path, text }, false);
+                }
+            }
+            Message::ConfirmOverwrite => {
+                if let Some(pending) = self.pending_save.take() {
+                    self.save(pending, true);
+                }
+            }
+            Message::CancelOverwrite => {
+                self.pending_save = None;
+                self.save_status = Some("Nothing was saved.".into());
+            }
+            Message::CopyNotice(notice) => return clipboard::write(notice),
         }
         Task::none()
+    }
+
+    fn save(&mut self, save: PendingSave, overwrite: bool) {
+        self.save_status = match write_license(&save.path, &save.text, overwrite) {
+            Ok(()) => Some(format!("Saved to {}", save.path.display())),
+            Err(error) if !overwrite && error.kind() == ErrorKind::AlreadyExists => {
+                self.pending_save = Some(save);
+                None
+            }
+            Err(error) => Some(format!("Could not save {}: {error}", save.path.display())),
+        };
     }
 
     fn restart(&mut self) {
@@ -367,7 +469,30 @@ impl App {
             window::resize_events().map(|(_, size)| Message::Resized(size)),
             window::close_requests().map(Message::CloseRequested),
             Self::keyboard_subscription(),
+            self.system_theme_subscription(),
         ])
+    }
+
+    /// Checks the system theme on iced's executor, off the UI thread, and only
+    /// reports changes. winit's own theme event is not usable here: iced sets a
+    /// window theme to match ours, and winit then ignores system changes.
+    fn system_theme_subscription(&self) -> Subscription<Message> {
+        time::every(SYSTEM_THEME_INTERVAL)
+            .with(self.system_is_dark)
+            .filter_map(|(known, _)| Self::system_theme_change(known))
+    }
+
+    fn system_theme_change(known: bool) -> Option<Message> {
+        let dark = win11::system_is_dark();
+        (dark != known).then_some(Message::SystemThemeChanged(dark))
+    }
+
+    fn is_dark(&self) -> bool {
+        match self.theme {
+            ThemeChoice::System => self.system_is_dark,
+            ThemeChoice::Dark => true,
+            ThemeChoice::Light => false,
+        }
     }
 
     fn keyboard_subscription() -> Subscription<Message> {
@@ -509,8 +634,12 @@ impl App {
                     return true;
                 }
                 let haystack = format!(
-                    "{} {} {} {}",
-                    id, license.name, license.category, license.description
+                    "{} {} {} {} {}",
+                    id,
+                    license.deprecated_ids.join(" "),
+                    license.name,
+                    license.category,
+                    license.description
                 )
                 .to_lowercase();
                 haystack.contains(&query)
@@ -596,11 +725,64 @@ impl App {
                     button("New recommendation").on_press(Message::Restart)
                 ]
                 .spacing(10),
-            );
+            )
+            .push(self.save_view(id));
         container(scrollable(detail).height(Fill))
             .width(Fill)
             .max_width(850)
             .into()
+    }
+
+    fn save_view(&self, id: &str) -> Element<'_, Message> {
+        let mut section = column![text("Save LICENSE").size(19)].spacing(10);
+        let notice = self.texts.notice(id, &self.year, &self.holder);
+        if self.texts.needs_holder(id) || notice.is_some() {
+            section = section.push(
+                row![
+                    text_input("Year", &self.year)
+                        .on_input(Message::YearChanged)
+                        .width(120),
+                    text_input("Copyright holder", &self.holder)
+                        .on_input(Message::HolderChanged)
+                        .width(Fill),
+                ]
+                .spacing(10),
+            );
+        }
+        let remaining = self.texts.remaining(id);
+        if !remaining.is_empty() {
+            section = section.push(text(format!(
+                "Fill in these placeholders in the saved file yourself: {}",
+                remaining.join(", ")
+            )));
+        }
+        section = section.push(button("Save LICENSE…").on_press(Message::SaveLicense));
+        if let Some(pending) = &self.pending_save {
+            section = section
+                .push(text(format!(
+                    "{} already exists. Replace it?",
+                    pending.path.display()
+                )))
+                .push(
+                    row![
+                        button("Replace").on_press(Message::ConfirmOverwrite),
+                        button("Keep the existing file").on_press(Message::CancelOverwrite),
+                    ]
+                    .spacing(10),
+                );
+        }
+        if let Some(status) = &self.save_status {
+            section = section.push(text(status));
+        }
+        if let Some(notice) = notice {
+            section = section
+                .push(text(
+                    "The license text is saved unmodified. Put this notice in your source files:",
+                ))
+                .push(text(notice.clone()).size(14))
+                .push(button("Copy notice").on_press(Message::CopyNotice(notice)));
+        }
+        section.into()
     }
 }
 
@@ -616,6 +798,7 @@ fn detail_list<'a>(title: &'a str, values: &'a [String]) -> Element<'a, Message>
     section.into()
 }
 
+mod license_texts;
 mod win11;
 
 fn main() -> iced::Result {
@@ -623,11 +806,7 @@ fn main() -> iced::Result {
     iced::application(move || App::with_settings(settings), App::update, App::view)
         .title("License Chooser")
         .subscription(App::subscription)
-        .theme(|app: &App| match app.theme {
-            ThemeChoice::System => Some(win11::theme(win11::system_is_dark())),
-            ThemeChoice::Dark => Some(win11::theme(true)),
-            ThemeChoice::Light => Some(win11::theme(false)),
-        })
+        .theme(|app: &App| Some(win11::theme(app.is_dark())))
         .default_font(win11::FONT)
         .window(window::Settings {
             size: Size::new(settings.width, settings.height),
@@ -647,6 +826,49 @@ mod tests {
         let app = App::new();
         assert!(!app.licenses.licenses.is_empty());
         assert!(app.tree.nodes.contains_key(&app.tree.start));
+    }
+
+    #[test]
+    fn system_theme_is_cached_and_updated_by_message() {
+        let mut app = App::new();
+        app.theme = ThemeChoice::System;
+        for dark in [true, false] {
+            let _ = app.update(Message::SystemThemeChanged(dark));
+            assert_eq!(app.is_dark(), dark);
+        }
+        // An explicit choice wins over the system setting.
+        app.theme = ThemeChoice::Dark;
+        assert!(app.is_dark());
+    }
+
+    #[test]
+    fn system_theme_check_reports_only_changes() {
+        let mut app = App::new();
+        let actual = app.system_is_dark;
+        assert!(App::system_theme_change(actual).is_none());
+
+        app.system_is_dark = !actual;
+        let message = App::system_theme_change(app.system_is_dark).expect("change is reported");
+        let _ = app.update(message);
+        assert_eq!(app.system_is_dark, actual);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn system_theme_matches_reg_query() {
+        let output = std::process::Command::new("reg")
+            .args([
+                "query",
+                r"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                "/v",
+                "AppsUseLightTheme",
+            ])
+            .output()
+            .unwrap();
+        let light = String::from_utf8_lossy(&output.stdout)
+            .trim_end()
+            .ends_with("0x1");
+        assert_eq!(win11::system_is_dark(), !light);
     }
 
     #[test]
@@ -682,6 +904,82 @@ mod tests {
                 .iter()
                 .all(|(_, l)| l.category == first_category)
         );
+    }
+
+    #[test]
+    fn deprecated_ids_are_found_and_gpl_asks_for_the_version_range() {
+        let mut app = App::new();
+        app.search = "gpl-2.0+".into();
+        let found: Vec<_> = app
+            .filtered_licenses()
+            .iter()
+            .map(|(id, _)| id.as_str())
+            .collect();
+        assert_eq!(found, ["GPL-2.0-or-later"]);
+
+        // Software, strong copyleft, GPL, version 3, then "or later" / "only".
+        for (choice, expected) in [(0, "GPL-3.0-or-later"), (1, "GPL-3.0-only")] {
+            let _ = app.update(Message::Start);
+            for answer in [0, 2, 0, 0, choice] {
+                assert!(matches!(app.page, Page::Question));
+                let _ = app.update(Message::Answer(answer));
+            }
+            assert!(matches!(&app.page, Page::Result { license_id, .. } if license_id == expected));
+        }
+    }
+
+    #[test]
+    fn every_catalog_entry_has_a_text() {
+        let app = App::new();
+        for id in app.licenses.licenses.keys() {
+            assert!(app.texts.render(id, "2026", "Ada Lovelace").is_ok(), "{id}");
+        }
+    }
+
+    #[test]
+    fn saving_asks_before_replacing_a_file() {
+        let folder = std::env::temp_dir().join(format!("license-chooser-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("LICENSE");
+        let _ = std::fs::remove_file(&path);
+        let chosen = |text: &str| Message::FolderChosen {
+            text: text.into(),
+            folder: Some(folder.clone()),
+        };
+        let content = || std::fs::read_to_string(&path).unwrap();
+
+        let mut app = App::new();
+        let _ = app.update(Message::SelectLicense("MIT".into()));
+        let _ = app.update(chosen("first"));
+        assert_eq!(content(), "first");
+        assert!(app.pending_save.is_none());
+
+        let _ = app.update(chosen("second"));
+        assert!(app.pending_save.is_some());
+        assert_eq!(content(), "first");
+        let _ = app.update(Message::CancelOverwrite);
+        let _ = app.update(Message::ConfirmOverwrite);
+        assert_eq!(content(), "first");
+
+        // Leaving the page drops the question, so a later click cannot answer it.
+        let _ = app.update(chosen("second"));
+        let _ = app.update(Message::Browse);
+        let _ = app.update(Message::ConfirmOverwrite);
+        assert_eq!(content(), "first");
+
+        let _ = app.update(chosen("second"));
+        let _ = app.update(Message::ConfirmOverwrite);
+        assert_eq!(content(), "second");
+        assert!(app.pending_save.is_none());
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    #[test]
+    fn saving_without_a_holder_explains_what_is_missing() {
+        let mut app = App::new();
+        let _ = app.update(Message::SelectLicense("MIT".into()));
+        let _ = app.update(Message::SaveLicense);
+        assert!(app.save_status.as_deref().unwrap().contains("holder"));
     }
 
     #[test]

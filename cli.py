@@ -4,9 +4,12 @@ import argparse
 import json
 import sys
 from dataclasses import asdict
+from datetime import date
+from pathlib import Path
 
-from app.constants import LICENSE_FILE, TREE_FILE
+from app.constants import LICENSE_FILE, TEXTS_FILE, TREE_FILE
 from app.decision_engine import DecisionEngine
+from app.license_texts import LicenseTexts, write_license
 from app.models import LicenseInfo, Recommendation
 
 
@@ -16,6 +19,50 @@ def _engine() -> DecisionEngine:
 
 def _license_record(info: LicenseInfo) -> dict[str, object]:
     return asdict(info)
+
+
+def _find_license(engine: DecisionEngine, spdx: str) -> LicenseInfo:
+    info = engine.get_license(spdx)
+    if spdx.casefold() in (old.casefold() for old in info.deprecated_ids):
+        message = f"Note: {spdx} is a deprecated SPDX ID for {info.spdx}."
+        if info.spdx.endswith("-only"):
+            message += f" Use {info.spdx.removesuffix('-only')}-or-later to also allow later versions."
+        print(message, file=sys.stderr)
+    return info
+
+
+def _confirm_overwrite(path: Path) -> bool:
+    if not sys.stdin.isatty():
+        raise ValueError(f"{path} already exists; use --force to replace it")
+    print(f"{path} already exists. Replace it? [y/N] ", end="", file=sys.stderr, flush=True)
+    return input().strip().casefold() in ("y", "yes")
+
+
+def _save(info: LicenseInfo, year: str, holder: str, output: str, force: bool) -> int:
+    texts = LicenseTexts(TEXTS_FILE)
+    if texts.needs_holder(info.spdx) and not holder.strip():
+        raise ValueError(f"{info.spdx} names the copyright holder; pass --holder")
+    rendered = texts.render(info.spdx, year, holder)
+    if output == "-":
+        sys.stdout.buffer.write(rendered.text.encode("utf-8"))
+        sys.stdout.flush()
+    else:
+        path = Path(output)
+        try:
+            write_license(path, rendered.text, overwrite=force)
+        except FileExistsError:
+            if not _confirm_overwrite(path):
+                print("Nothing was saved.", file=sys.stderr)
+                return 1
+            write_license(path, rendered.text, overwrite=True)
+        print(f"Saved {info.spdx} to {path}", file=sys.stderr)
+    if rendered.remaining:
+        print("\nFill in these placeholders in the text yourself:", file=sys.stderr)
+        for placeholder in rendered.remaining:
+            print(f"  {placeholder}", file=sys.stderr)
+    if rendered.notice:
+        print(f"\nThe license text is unmodified. Put this notice in your source files:\n\n{rendered.notice}", file=sys.stderr)
+    return 0
 
 
 def _print_license(info: LicenseInfo) -> None:
@@ -37,17 +84,19 @@ def _print_license(info: LicenseInfo) -> None:
 
 
 def _interactive_answer(engine: DecisionEngine) -> str:
+    # Prompts go to stderr so that stdout holds only the result, e.g. --json.
     question = engine.current_question()
-    print(f"\n{question.text}")
+    print(f"\n{question.text}", file=sys.stderr)
     for index, answer in enumerate(question.answers, start=1):
         detail = f" — {answer.detail}" if answer.detail else ""
-        print(f"  {index}. {answer.text} [{answer.id}]{detail}")
+        print(f"  {index}. {answer.text} [{answer.id}]{detail}", file=sys.stderr)
 
     while True:
-        choice = input("Choose a number or answer ID (q to quit): ").strip()
+        print("Choose a number or answer ID (q to quit): ", end="", file=sys.stderr, flush=True)
+        choice = input().strip()
         if choice.casefold() == "q":
             raise KeyboardInterrupt
-        if choice.isdigit() and 1 <= int(choice) <= len(question.answers):
+        if choice.isascii() and choice.isdigit() and 1 <= int(choice) <= len(question.answers):
             return question.answers[int(choice) - 1].id
         matching = next(
             (answer.id for answer in question.answers if answer.id.casefold() == choice.casefold()),
@@ -55,7 +104,7 @@ def _interactive_answer(engine: DecisionEngine) -> str:
         )
         if matching:
             return matching
-        print("Enter one of the displayed numbers or answer IDs.")
+        print("Enter one of the displayed numbers or answer IDs.", file=sys.stderr)
 
 
 def _recommendation_record(result: Recommendation) -> dict[str, object]:
@@ -94,9 +143,16 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("query")
     search_parser.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
 
-    show_parser = subparsers.add_parser("show", help="Show details for an SPDX ID.")
+    show_parser = subparsers.add_parser("show", help="Show details for an SPDX ID, current or deprecated (case-insensitive).")
     show_parser.add_argument("spdx")
     show_parser.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
+
+    save_parser = subparsers.add_parser("save", help="Save the full license text to a file.")
+    save_parser.add_argument("spdx")
+    save_parser.add_argument("--year", default=str(date.today().year), help="Copyright year or years (default: this year).")
+    save_parser.add_argument("--holder", default="", help="Copyright holder; required by licenses such as MIT and BSD.")
+    save_parser.add_argument("--output", default="LICENSE", help="File to write, or - for stdout (default: LICENSE).")
+    save_parser.add_argument("--force", action="store_true", help="Replace an existing file without asking.")
 
     recommend_parser = subparsers.add_parser("recommend", help="Answer the questionnaire in the terminal.")
     recommend_parser.add_argument(
@@ -132,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
             matches = [
                 info
                 for info in engine.all_licenses()
-                if query in f"{info.spdx} {info.name} {info.category} {info.description}".casefold()
+                if query in " ".join(
+                    (info.spdx, *info.deprecated_ids, info.name, info.category, info.description)
+                ).casefold()
             ]
             if args.json:
                 print(json.dumps([_license_record(info) for info in matches], indent=2))
@@ -142,12 +200,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if matches else 1
 
         if args.command == "show":
-            info = engine.get_license(args.spdx)
+            info = _find_license(engine, args.spdx)
             if args.json:
                 print(json.dumps(_license_record(info), indent=2))
             else:
                 _print_license(info)
             return 0
+
+        if args.command == "save":
+            return _save(_find_license(engine, args.spdx), args.year, args.holder, args.output, args.force)
 
         result = _recommend(engine, args.answer)
         if args.json:
@@ -163,8 +224,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except (KeyError, ValueError) as exc:
         parser.error(str(exc))
+    except OSError as exc:
+        print(f"Could not save the license: {exc}", file=sys.stderr)
+        return 1
     except (KeyboardInterrupt, EOFError):
-        print("\nRecommendation cancelled.", file=sys.stderr)
+        print("\nCancelled.", file=sys.stderr)
         return 130
     return 2
 

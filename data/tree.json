@@ -124,14 +124,33 @@
           "id": "agpl",
           "text": "Yes, network users must receive the source",
           "detail": "Recommended for server and SaaS software (GNU AGPL).",
-          "result": "AGPL-3.0",
-          "explanation": "AGPL-3.0 requires source disclosure even when modified code is only hosted as a network service."
+          "next": "agpl3_versions"
         },
         {
           "id": "other_strong",
           "text": "Show other strong copyleft options",
-          "detail": "EUPL-1.1 (European Union) or OSL-3.0.",
+          "detail": "EUPL (European Union) or OSL-3.0. Both also treat network use as distribution.",
           "next": "strong_copyleft_other"
+        }
+      ]
+    },
+    "agpl3_versions": {
+      "type": "question",
+      "question": "Which versions of the GNU AGPL may others use for your code?",
+      "answers": [
+        {
+          "id": "or_later",
+          "text": "Version 3 or any later version (AGPL-3.0-or-later)",
+          "detail": "Recommended by the Free Software Foundation. Recipients can switch to a future version, and the code stays compatible with projects that do.",
+          "result": "AGPL-3.0-or-later",
+          "explanation": "AGPL-3.0 requires source disclosure even when modified code is only hosted as a network service. With -or-later, recipients may also choose any later version."
+        },
+        {
+          "id": "only",
+          "text": "Version 3 only (AGPL-3.0-only)",
+          "detail": "Later versions never apply automatically; you would have to relicense the code to use one.",
+          "result": "AGPL-3.0-only",
+          "explanation": "AGPL-3.0 requires source disclosure even when modified code is only hosted as a network service. With -only, no other version applies."
         }
       ]
     },
@@ -143,15 +162,53 @@
           "id": "current",
           "text": "GPL v3.0 (current)",
           "detail": "Adds an explicit patent grant and anti-tivoization protections.",
-          "result": "GPL-3.0",
-          "explanation": "GPL-3.0 is the current GNU strong copyleft license, adding express patent terms over v2.0."
+          "next": "gpl3_versions"
         },
         {
           "id": "older",
           "text": "GPL v2.0 (legacy)",
           "detail": "Used by the Linux kernel and older projects requiring v2 compatibility.",
-          "result": "GPL-2.0",
-          "explanation": "GPL-2.0 is the older GNU copyleft license, often chosen for compatibility with GPL-2.0-only ecosystems."
+          "next": "gpl2_versions"
+        }
+      ]
+    },
+    "gpl3_versions": {
+      "type": "question",
+      "question": "Which versions of the GNU GPL may others use for your code?",
+      "answers": [
+        {
+          "id": "or_later",
+          "text": "Version 3 or any later version (GPL-3.0-or-later)",
+          "detail": "Recommended by the Free Software Foundation. Recipients can switch to a future version, and the code stays compatible with projects that do.",
+          "result": "GPL-3.0-or-later",
+          "explanation": "GPL-3.0 is the current GNU strong copyleft license, adding express patent terms over v2.0. With -or-later, recipients may also choose any later version."
+        },
+        {
+          "id": "only",
+          "text": "Version 3 only (GPL-3.0-only)",
+          "detail": "Later versions never apply automatically; you would have to relicense the code to use one.",
+          "result": "GPL-3.0-only",
+          "explanation": "GPL-3.0 is the current GNU strong copyleft license, adding express patent terms over v2.0. With -only, no other version applies."
+        }
+      ]
+    },
+    "gpl2_versions": {
+      "type": "question",
+      "question": "Which versions of the GNU GPL may others use for your code?",
+      "answers": [
+        {
+          "id": "or_later",
+          "text": "Version 2 or any later version (GPL-2.0-or-later)",
+          "detail": "Recommended by the Free Software Foundation. Recipients can switch to a future version, and the code stays compatible with projects that do.",
+          "result": "GPL-2.0-or-later",
+          "explanation": "GPL-2.0 is the older GNU copyleft license, often chosen for compatibility with GPL-2.0-only ecosystems. With -or-later, recipients may also choose any later version."
+        },
+        {
+          "id": "only",
+          "text": "Version 2 only (GPL-2.0-only)",
+          "detail": "Later versions never apply automatically; you would have to relicense the code to use one.",
+          "result": "GPL-2.0-only",
+          "explanation": "GPL-2.0 is the older GNU copyleft license, often chosen for compatibility with GPL-2.0-only ecosystems. With -only, no other version applies."
         }
       ]
     },
@@ -160,16 +217,23 @@
       "question": "Select a regional or specialized strong copyleft license:",
       "answers": [
         {
+          "id": "eupl12",
+          "text": "European Union Public License 1.2 (EUPL-1.2, current)",
+          "detail": "Drafted for EU member states and languages, with a patent grant; network use counts as distribution.",
+          "result": "EUPL-1.2",
+          "explanation": "EUPL-1.2 is the current EUPL. It grants patent rights, treats online access to the software's essential functionality as distribution, and is compatible with GPL-3.0, AGPL-3.0 and other copyleft licenses."
+        },
+        {
           "id": "eupl",
           "text": "European Union Public License 1.1 (EUPL-1.1)",
-          "detail": "Drafted for legal consistency across EU member states and official languages.",
+          "detail": "Previous version, with a shorter list of compatible licenses.",
           "result": "EUPL-1.1",
-          "explanation": "EUPL-1.1 is tailored for European Union jurisdictions and compatible with several copyleft licenses."
+          "explanation": "EUPL-1.1 is the previous EUPL. It grants patent rights and treats online access to the software's essential functionality as distribution, but is not directly compatible with GPL-3.0."
         },
         {
           "id": "osl",
           "text": "Open Software License 3.0 (OSL-3.0)",
-          "detail": "Strong copyleft with a patent grant that covers external network deployment.",
+          "detail": "Strong copyleft with a patent grant; external network deployment counts as distribution.",
           "result": "OSL-3.0",
           "explanation": "OSL-3.0 combines strong copyleft and network-deployment triggers with an explicit patent grant."
         }
@@ -208,15 +272,53 @@
           "id": "current",
           "text": "LGPL v3.0 (current)",
           "detail": "Includes GPL-3.0 patent protections.",
-          "result": "LGPL-3.0",
-          "explanation": "LGPL-3.0 protects library changes with weak copyleft and explicit patent terms."
+          "next": "lgpl3_versions"
         },
         {
           "id": "older",
           "text": "LGPL v2.1 (legacy)",
           "detail": "Still common in C/C++ libraries and older ecosystems.",
-          "result": "LGPL-2.1",
-          "explanation": "LGPL-2.1 is the widely used older weak copyleft license for libraries."
+          "next": "lgpl21_versions"
+        }
+      ]
+    },
+    "lgpl3_versions": {
+      "type": "question",
+      "question": "Which versions of the GNU LGPL may others use for your code?",
+      "answers": [
+        {
+          "id": "or_later",
+          "text": "Version 3 or any later version (LGPL-3.0-or-later)",
+          "detail": "Recommended by the Free Software Foundation. Recipients can switch to a future version, and the code stays compatible with projects that do.",
+          "result": "LGPL-3.0-or-later",
+          "explanation": "LGPL-3.0 protects library changes with weak copyleft and explicit patent terms. With -or-later, recipients may also choose any later version."
+        },
+        {
+          "id": "only",
+          "text": "Version 3 only (LGPL-3.0-only)",
+          "detail": "Later versions never apply automatically; you would have to relicense the code to use one.",
+          "result": "LGPL-3.0-only",
+          "explanation": "LGPL-3.0 protects library changes with weak copyleft and explicit patent terms. With -only, no other version applies."
+        }
+      ]
+    },
+    "lgpl21_versions": {
+      "type": "question",
+      "question": "Which versions of the GNU LGPL may others use for your code?",
+      "answers": [
+        {
+          "id": "or_later",
+          "text": "Version 2.1 or any later version (LGPL-2.1-or-later)",
+          "detail": "Recommended by the Free Software Foundation. Recipients can switch to a future version, and the code stays compatible with projects that do.",
+          "result": "LGPL-2.1-or-later",
+          "explanation": "LGPL-2.1 is the widely used older weak copyleft license for libraries. With -or-later, recipients may also choose any later version."
+        },
+        {
+          "id": "only",
+          "text": "Version 2.1 only (LGPL-2.1-only)",
+          "detail": "Later versions never apply automatically; you would have to relicense the code to use one.",
+          "result": "LGPL-2.1-only",
+          "explanation": "LGPL-2.1 is the widely used older weak copyleft license for libraries. With -only, no other version applies."
         }
       ]
     },
@@ -260,7 +362,7 @@
         {
           "id": "yes_other",
           "text": "Yes, show specialized patent-aware permissive licenses",
-          "detail": "Academic (ECL-2.0), Chinese-law (MulanPSL-2.0), or Artistic-2.0.",
+          "detail": "Academic (ECL-2.0), Chinese-law (MulanPSL-2.0), Artistic-2.0, or MS-PL.",
           "next": "permissive_patent_other"
         }
       ]
@@ -289,6 +391,13 @@
           "detail": "Permissive license with patent grants and rules for naming modified versions.",
           "result": "Artistic-2.0",
           "explanation": "Artistic-2.0 is a permissive license common in the Perl ecosystem with rules for marking modifications."
+        },
+        {
+          "id": "mspl",
+          "text": "Microsoft Public License (MS-PL)",
+          "detail": "Microsoft's permissive license with a patent grant; distributed source stays under MS-PL.",
+          "result": "MS-PL",
+          "explanation": "MS-PL is Microsoft's permissive license. Each contributor grants a patent license, and source code you distribute must stay under MS-PL."
         }
       ]
     },
@@ -319,7 +428,7 @@
         {
           "id": "bsd_other",
           "text": "BSD variants or ecosystem-specific licenses",
-          "detail": "BSD 2/3/4-Clause, NCSA, MS-PL, PostgreSQL, or LaTeX (LPPL).",
+          "detail": "BSD 2/3/4-Clause, NCSA, PostgreSQL, or LaTeX (LPPL).",
           "next": "permissive_other_pick"
         }
       ]
@@ -396,13 +505,6 @@
           "detail": "MIT/BSD blend common in academic and compiler projects (e.g. LLVM).",
           "result": "NCSA",
           "explanation": "NCSA combines MIT and BSD 3-Clause terms and is widely used in academic software."
-        },
-        {
-          "id": "mspl",
-          "text": "Microsoft Public License (MS-PL)",
-          "detail": "Microsoft's permissive license reserving trademark rights.",
-          "result": "MS-PL",
-          "explanation": "MS-PL is Microsoft's permissive license for open-source projects."
         },
         {
           "id": "postgresql",

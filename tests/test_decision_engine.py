@@ -267,7 +267,7 @@ class TestBundledData(unittest.TestCase):
     def test_all_licenses_valid_and_reachable(self) -> None:
         engine = DecisionEngine(TREE_FILE, LICENSE_FILE)
         licenses = engine.all_licenses()
-        self.assertEqual(len(licenses), 34)
+        self.assertEqual(len(licenses), 40)
 
         for info in licenses:
             self.assertTrue(info.url.startswith("https://"))
@@ -302,6 +302,28 @@ class TestBundledData(unittest.TestCase):
         result = engine.answer("ecl")
         self.assertIsNotNone(result)
         self.assertEqual(result.license.spdx, "ECL-2.0")
+
+    def test_patent_and_network_terms(self) -> None:
+        engine = DecisionEngine(TREE_FILE, LICENSE_FILE)
+        network = "Network use counts as distribution"
+        for spdx, counts_network_use in (
+            ("MS-PL", False),
+            ("EUPL-1.1", True),
+            ("EUPL-1.2", True),
+            ("OSL-3.0", True),
+        ):
+            info = engine.get_license(spdx)
+            self.assertIn("Patent use", info.permissions, spdx)
+            self.assertEqual(network in info.conditions, counts_network_use, spdx)
+
+    def test_mspl_is_offered_with_patent_licenses(self) -> None:
+        engine = DecisionEngine(TREE_FILE, LICENSE_FILE)
+        for answer in ("code", "permissive", "yes_other"):
+            engine.answer(answer)
+        self.assertEqual(engine.answer("mspl").license.spdx, "MS-PL")
+
+        others = engine._tree["nodes"]["permissive_other_pick"]["answers"]
+        self.assertNotIn("MS-PL", [answer["result"] for answer in others])
 
     def test_mit_reached_in_four_steps(self) -> None:
         engine = DecisionEngine(TREE_FILE, LICENSE_FILE)

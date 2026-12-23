@@ -55,6 +55,7 @@ class DecisionEngine:
                 limitations=tuple(data["limitations"]),
                 url=data["url"],
                 category=data.get("category", "Other"),
+                deprecated_ids=tuple(data.get("deprecated_ids", ())),
             )
 
     def _load_questions(self) -> None:
@@ -204,9 +205,12 @@ class DecisionEngine:
         return sorted(self._licenses.values(), key=lambda info: info.name.lower())
 
     def get_license(self, license_id: str) -> LicenseInfo:
-        if license_id not in self._licenses:
-            raise KeyError(f"Unknown license: {license_id}")
-        return self._licenses[license_id]
+        """Finds a license by current or deprecated SPDX ID, ignoring case."""
+        wanted = license_id.casefold()
+        for info in self._licenses.values():
+            if wanted in (spdx.casefold() for spdx in (info.spdx, *info.deprecated_ids)):
+                return info
+        raise KeyError(f"Unknown license: {license_id}")
 
     def categories(self) -> list[str]:
         present = {info.category for info in self._licenses.values()}
